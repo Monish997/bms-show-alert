@@ -43,6 +43,7 @@ DEFAULTS = {
     "MOVIE": "",
     "LANGUAGE": "",
     "FORMAT": "",
+    "EXCLUDE_FORMAT": "",
     "CHECK_EVERY_SECONDS": "150",
     "JITTER_SECONDS": "20",
     "FETCH_MODE": "chromium",
@@ -170,6 +171,8 @@ def target_label():
         bits.append(CFG["LANGUAGE"])
     if CFG["FORMAT"]:
         bits.append(CFG["FORMAT"])
+    if CFG["EXCLUDE_FORMAT"]:
+        bits.append("not " + CFG["EXCLUDE_FORMAT"])
     return " / ".join(bits)
 
 
@@ -178,7 +181,7 @@ def target_label():
 def state_path():
     if CFG["STATE_FILE"]:
         return os.path.expanduser(CFG["STATE_FILE"])
-    key = "|".join([CFG["CINEMA_URL"], CFG["DATES"], CFG["MOVIE"], CFG["LANGUAGE"], CFG["FORMAT"]])
+    key = "|".join([CFG["CINEMA_URL"], CFG["DATES"], CFG["MOVIE"], CFG["LANGUAGE"], CFG["FORMAT"], CFG["EXCLUDE_FORMAT"]])
     return os.path.join(SCRIPT_DIR, f".state-{hashlib.sha1(key.encode()).hexdigest()[:10]}.json")
 
 
@@ -291,6 +294,11 @@ def matches(listing):
         return False
     if fmts and norm(listing["format"]) not in fmts:
         return False
+    # EXCLUDE_FORMAT: skip any format containing one of these words (whole-word, case-insensitive)
+    fmt = norm(listing["format"])
+    for word in as_list(CFG["EXCLUDE_FORMAT"]):
+        if re.search(r"(?<![A-Z0-9])" + re.escape(word) + r"(?![A-Z0-9])", fmt):
+            return False
     return True
 
 
